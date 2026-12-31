@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"checkimg/synth"
+	"github.com/Arrayscape/checkreader/synth"
 )
 
 func TestRoutingOK(t *testing.T) {

@@ -7,9 +7,9 @@ import (
 	"math"
 	"slices"
 
-	"checkimg"
-	"checkimg/imgproc"
-	"checkimg/micr/e13b"
+	"github.com/Arrayscape/checkreader"
+	"github.com/Arrayscape/checkreader/imgproc"
+	"github.com/Arrayscape/checkreader/micr/e13b"
 )
 
 // Config holds the detector's tunable constants.
@@ -73,11 +73,11 @@ type Detail struct {
 	Symbols    int  // symbols that match clearly
 	Routing    bool // two transit symbols with nine characters between them
 	Threshold  imgproc.Threshold
-	geometry   checkimg.Geometry
+	geometry   checkreader.Geometry
 }
 
-// Geometry implements checkimg.GeometrySource.
-func (d *Detail) Geometry() checkimg.Geometry { return d.geometry }
+// Geometry implements checkreader.GeometrySource.
+func (d *Detail) Geometry() checkreader.Geometry { return d.geometry }
 
 // Reasons for finding no line.
 const (
@@ -89,27 +89,27 @@ const (
 	ReasonLowConfidence = "low_confidence" // a line, but not convincing
 )
 
-// Detector implements checkimg.Detector.
+// Detector implements checkreader.Detector.
 type Detector struct{ cfg Config }
 
 // New returns a detector.
 func New(cfg Config) *Detector { return &Detector{cfg} }
 
-func (*Detector) Kind() checkimg.Kind       { return checkimg.KindMICR }
-func (*Detector) Requires() []checkimg.Kind { return nil }
+func (*Detector) Kind() checkreader.Kind       { return checkreader.KindMICR }
+func (*Detector) Requires() []checkreader.Kind { return nil }
 
 // Detect returns the MICR line, or nothing if there is not a convincing one.
-func (d *Detector) Detect(ctx context.Context, p *checkimg.Page, _ checkimg.Results) ([]checkimg.Block, error) {
+func (d *Detector) Detect(ctx context.Context, p *checkreader.Page, _ checkreader.Results) ([]checkreader.Block, error) {
 	b, reason, err := d.Search(ctx, p)
 	if err != nil || reason != "" {
 		return nil, err
 	}
-	return []checkimg.Block{*b}, nil
+	return []checkreader.Block{*b}, nil
 }
 
 // Search is Detect with an explanation. When reason is not empty the line was
 // rejected, and the block, if any, is the best candidate.
-func (d *Detector) Search(ctx context.Context, p *checkimg.Page) (best *checkimg.Block, reason string, err error) {
+func (d *Detector) Search(ctx context.Context, p *checkreader.Page) (best *checkreader.Block, reason string, err error) {
 	reason = ReasonNoDigits
 	rank := map[string]int{ReasonNoDigits: 0, ReasonNoLine: 1, ReasonTooFew: 2, ReasonNoSymbol: 3, ReasonNoRouting: 4, ReasonLowConfidence: 5, "": 6}
 	for _, set := range [][]imgproc.Threshold{d.cfg.Thresholds, d.cfg.Fallback} {
@@ -140,7 +140,7 @@ func (d *Detector) Search(ctx context.Context, p *checkimg.Page) (best *checkimg
 // search looks for a line with one threshold. With flip it looks for one that
 // is upside down. Thresholding gives the same ink either way up, so only the
 // mask has to be turned.
-func (d *Detector) search(p *checkimg.Page, t imgproc.Threshold, flip bool) (best *checkimg.Block, reason string) {
+func (d *Detector) search(p *checkreader.Page, t imgproc.Threshold, flip bool) (best *checkreader.Block, reason string) {
 	c := &d.cfg
 	l := p.Layer(t)
 	ink, parts := l.Ink, l.Components
@@ -204,13 +204,13 @@ func (c *Config) trace(b *imgproc.Bitmap, g []seed) []hit {
 
 // block measures a line. All output is in original image coordinates, even if
 // flip says that b and hits are upside down.
-func (c *Config) block(p *checkimg.Page, b *imgproc.Bitmap, hits []hit, flip bool) *checkimg.Block {
+func (c *Config) block(p *checkreader.Page, b *imgproc.Bitmap, hits []hit, flip bool) *checkreader.Block {
 	origin := p.Origin()
-	original := func(x, y float64) checkimg.Point {
+	original := func(x, y float64) checkreader.Point {
 		if flip {
 			x, y = float64(b.W)-x, float64(b.H)-y
 		}
-		return checkimg.Point{X: x + float64(origin.X), Y: y + float64(origin.Y)}
+		return checkreader.Point{X: x + float64(origin.X), Y: y + float64(origin.Y)}
 	}
 	originalRect := func(r image.Rectangle) image.Rectangle {
 		if flip {
@@ -243,7 +243,7 @@ func (c *Config) block(p *checkimg.Page, b *imgproc.Bitmap, hits []hit, flip boo
 			d.Symbols++
 		}
 	}
-	back := func(u, w float64) checkimg.Point {
+	back := func(u, w float64) checkreader.Point {
 		return original(u*cos-w*sin, u*sin+w*cos)
 	}
 
@@ -269,20 +269,20 @@ func (c *Config) block(p *checkimg.Page, b *imgproc.Bitmap, hits []hit, flip boo
 		pitch = hits[0].unit * e13b.Pitch
 	}
 	half := hits[0].unit * e13b.Height / 2
-	end := func(h hit) checkimg.Point {
+	end := func(h hit) checkreader.Point {
 		y, _ := v.at(h.x)
 		return original(h.x, y+half)
 	}
-	d.geometry = checkimg.Geometry{
+	d.geometry = checkreader.Geometry{
 		PixelsPerInch: pitch / .125,
 		UpsideDown:    flip,
 		SkewDegrees:   math.Atan(slope) * 180 / math.Pi,
-		Baseline:      [2]checkimg.Point{end(hits[0]), end(hits[len(hits)-1])},
+		Baseline:      [2]checkreader.Point{end(hits[0]), end(hits[len(hits)-1])},
 	}
-	return &checkimg.Block{
-		Kind:       checkimg.KindMICR,
+	return &checkreader.Block{
+		Kind:       checkreader.KindMICR,
 		Bounds:     originalRect(bounds),
-		Quad:       checkimg.Quad{back(u0, v0), back(u1, v0), back(u1, v1), back(u0, v1)},
+		Quad:       checkreader.Quad{back(u0, v0), back(u1, v0), back(u1, v1), back(u0, v1)},
 		Confidence: d.confidence(),
 		Detail:     d,
 	}
@@ -352,7 +352,7 @@ func (d *Detail) confidence() float64 {
 	return c
 }
 
-func (c *Config) judge(b *checkimg.Block) string {
+func (c *Config) judge(b *checkreader.Block) string {
 	d := b.Detail.(*Detail)
 	switch {
 	case len(d.Chars) < c.MinChars:

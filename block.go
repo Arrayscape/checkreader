@@ -1,6 +1,6 @@
-// Package checkimg finds blocks of content, such as the MICR line, in images
+// Package checkreader finds blocks of content, such as the MICR line, in images
 // of checks. Images may be upside down but not sideways.
-package checkimg
+package checkreader
 
 import (
 	"image"

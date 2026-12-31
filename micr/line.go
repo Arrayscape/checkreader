@@ -5,8 +5,8 @@ import (
 	"math"
 	"slices"
 
-	"checkimg/imgproc"
-	"checkimg/micr/e13b"
+	"github.com/Arrayscape/checkreader/imgproc"
+	"github.com/Arrayscape/checkreader/micr/e13b"
 )
 
 // seed is an isolated component that looks like an E-13B digit.

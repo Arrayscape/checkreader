@@ -1,13 +1,15 @@
-# checkimg
+# checkreader
 
 Finds blocks of content on images of checks, in pure Go with no dependencies. It
 currently finds the MICR line, the E-13B characters along the bottom.
 
+    go get github.com/Arrayscape/checkreader
+
 ```go
-var a checkimg.Analyzer
+var a checkreader.Analyzer
 a.Register(micr.New(micr.DefaultConfig()))
 res, err := a.Analyze(ctx, img)
-for _, b := range res.Blocks(checkimg.KindMICR) {
+for _, b := range res.Blocks(checkreader.KindMICR) {
 	fmt.Println(b.Bounds, b.Confidence) // b.Quad is the tight rotated box
 }
 ```
@@ -33,15 +35,15 @@ serves a local page for scoring a report by eye. Reports contain account numbers
 
 ## Adding a detector
 
-Implement `checkimg.Detector` and register it. Nothing in the core changes.
+Implement `checkreader.Detector` and register it. Nothing in the core changes.
 
 ```go
 type Date struct{}
 
-func (Date) Kind() checkimg.Kind       { return "date" }
-func (Date) Requires() []checkimg.Kind { return []checkimg.Kind{checkimg.KindMICR} }
+func (Date) Kind() checkreader.Kind       { return "date" }
+func (Date) Requires() []checkreader.Kind { return []checkreader.Kind{checkreader.KindMICR} }
 
-func (Date) Detect(ctx context.Context, p *checkimg.Page, found checkimg.Results) ([]checkimg.Block, error) {
+func (Date) Detect(ctx context.Context, p *checkreader.Page, found checkreader.Results) ([]checkreader.Block, error) {
 	g, ok := found.Geometry() // scale, skew and baseline from the MICR line
 	if !ok {
 		return nil, nil

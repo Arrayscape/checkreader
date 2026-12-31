@@ -20,10 +20,10 @@ import (
 	"sync"
 	"time"
 
-	"checkimg"
-	"checkimg/internal/load"
-	"checkimg/internal/report"
-	"checkimg/micr"
+	"github.com/Arrayscape/checkreader"
+	"github.com/Arrayscape/checkreader/internal/load"
+	"github.com/Arrayscape/checkreader/internal/report"
+	"github.com/Arrayscape/checkreader/micr"
 )
 
 func main() {
@@ -121,7 +121,7 @@ func one(d *micr.Detector, file string) report.Result {
 		return r
 	}
 	start := time.Now()
-	p, err := checkimg.NewPage(img)
+	p, err := checkreader.NewPage(img)
 	if err != nil {
 		r.Error = err.Error()
 		return r

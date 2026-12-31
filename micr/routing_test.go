@@ -3,7 +3,7 @@ package micr
 import (
 	"testing"
 
-	"checkimg/micr/e13b"
+	"github.com/Arrayscape/checkreader/micr/e13b"
 )
 
 func TestHasRouting(t *testing.T) {

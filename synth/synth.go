@@ -13,8 +13,8 @@ import (
 	"runtime"
 	"sync"
 
-	"checkimg"
-	"checkimg/micr/e13b"
+	"github.com/Arrayscape/checkreader"
+	"github.com/Arrayscape/checkreader/micr/e13b"
 )
 
 // Surface is what lies around the check.
@@ -88,11 +88,11 @@ func (s *scene) toCheck(px, py float64) (x, y float64) {
 }
 
 // toImage is the inverse of toCheck.
-func (s *scene) toImage(x, y float64) checkimg.Point {
+func (s *scene) toImage(x, y float64) checkreader.Point {
 	y -= s.Curl * math.Cos(math.Pi*x/s.CheckW)
 	x = x / (1 - s.Perspective*x/s.CheckW)
 	y *= 1 + s.Perspective*x/s.CheckW
-	return checkimg.Point{
+	return checkreader.Point{
 		X: float64(s.Width)/2 + s.scale*(x*s.cos-y*s.sin),
 		Y: float64(s.Height)/2 + s.scale*(x*s.sin+y*s.cos),
 	}
@@ -100,7 +100,7 @@ func (s *scene) toImage(x, y float64) checkimg.Point {
 
 // Draw renders the check. The box is tight around the MICR line's ink, and is
 // nil if the image has no line that should be found.
-func Draw(spec Spec) (image.Image, *checkimg.Quad) {
+func Draw(spec Spec) (image.Image, *checkreader.Quad) {
 	s := &scene{Spec: spec, scale: spec.Fill * float64(spec.Width) / spec.CheckW}
 	s.sin, s.cos = math.Sincos(spec.Angle * math.Pi / 180)
 	right := -spec.CheckW/2 + .5
@@ -127,7 +127,7 @@ func Draw(spec Spec) (image.Image, *checkimg.Quad) {
 	return img, s.box()
 }
 
-func (s *scene) box() *checkimg.Quad {
+func (s *scene) box() *checkreader.Quad {
 	u0, u1, v0, v1 := math.Inf(1), math.Inf(-1), math.Inf(1), math.Inf(-1)
 	a, z := s.toImage(s.chars[0].right, s.chars[0].top), s.toImage(s.chars[len(s.chars)-1].right, s.chars[0].top)
 	n := math.Hypot(z.X-a.X, z.Y-a.Y)
@@ -145,8 +145,8 @@ func (s *scene) box() *checkimg.Quad {
 			}
 		}
 	}
-	at := func(u, v float64) checkimg.Point { return checkimg.Point{X: u*cos - v*sin, Y: u*sin + v*cos} }
-	return &checkimg.Quad{at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)}
+	at := func(u, v float64) checkreader.Point { return checkreader.Point{X: u*cos - v*sin, Y: u*sin + v*cos} }
+	return &checkreader.Quad{at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)}
 }
 
 func inked(g *e13b.Glyph, x, y, spread float64) bool {

@@ -1,4 +1,4 @@
-package checkimg
+package checkreader
 
 import "context"
 

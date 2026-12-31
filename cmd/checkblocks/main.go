@@ -17,17 +17,17 @@ import (
 	"math"
 	"os"
 
-	"checkimg"
-	"checkimg/internal/load"
-	"checkimg/micr"
+	"github.com/Arrayscape/checkreader"
+	"github.com/Arrayscape/checkreader/internal/load"
+	"github.com/Arrayscape/checkreader/micr"
 )
 
 type block struct {
-	Kind       checkimg.Kind `json:"kind"`
-	Bounds     [4]int        `json:"bounds"` // left, top, right, bottom
-	Quad       [4][2]float64 `json:"quad"`   // clockwise from the top left
-	UpsideDown bool          `json:"upside_down"`
-	Confidence float64       `json:"confidence"`
+	Kind       checkreader.Kind `json:"kind"`
+	Bounds     [4]int           `json:"bounds"` // left, top, right, bottom
+	Quad       [4][2]float64    `json:"quad"`   // clockwise from the top left
+	UpsideDown bool             `json:"upside_down"`
+	Confidence float64          `json:"confidence"`
 	// Characters are the closest templates, not a checked reading.
 	Characters string `json:"characters,omitempty"`
 }
@@ -60,7 +60,7 @@ func run(path, overlay string) error {
 	if err != nil {
 		return err
 	}
-	var a checkimg.Analyzer
+	var a checkreader.Analyzer
 	if err := a.Register(micr.New(micr.DefaultConfig())); err != nil {
 		return err
 	}
@@ -68,7 +68,7 @@ func run(path, overlay string) error {
 	if err != nil {
 		return err
 	}
-	found := res.Blocks(checkimg.KindMICR)
+	found := res.Blocks(checkreader.KindMICR)
 	out := output{Width: img.Bounds().Dx(), Height: img.Bounds().Dy(), Blocks: []block{}}
 	for _, b := range found {
 		o := block{Kind: b.Kind, Confidence: b.Confidence,
@@ -94,7 +94,7 @@ func run(path, overlay string) error {
 	return enc.Encode(out)
 }
 
-func drawOverlay(path string, img image.Image, blocks []checkimg.Block) error {
+func drawOverlay(path string, img image.Image, blocks []checkreader.Block) error {
 	dst := image.NewRGBA(img.Bounds())
 	draw.Draw(dst, dst.Rect, img, dst.Rect.Min, draw.Src)
 	red := color.RGBA{255, 0, 0, 255}

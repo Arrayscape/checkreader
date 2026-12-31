@@ -1,4 +1,4 @@
-package checkimg
+package checkreader
 
 import (
 	"context"
@@ -15,7 +15,7 @@ type Analyzer struct {
 // Register adds a detector. Only one detector per kind is allowed.
 func (a *Analyzer) Register(d Detector) error {
 	if _, dup := a.byKind[d.Kind()]; dup {
-		return fmt.Errorf("checkimg: detector for %q already registered", d.Kind())
+		return fmt.Errorf("checkreader: detector for %q already registered", d.Kind())
 	}
 	if a.byKind == nil {
 		a.byKind = make(map[Kind]Detector)
@@ -42,7 +42,7 @@ func (a *Analyzer) Analyze(ctx context.Context, img image.Image) (Results, error
 		}
 		blocks, err := d.Detect(ctx, p, found)
 		if err != nil {
-			return found, fmt.Errorf("checkimg: detect %q: %w", d.Kind(), err)
+			return found, fmt.Errorf("checkreader: detect %q: %w", d.Kind(), err)
 		}
 		found.add(d.Kind(), blocks)
 	}
@@ -64,7 +64,7 @@ func (a *Analyzer) order() ([]Detector, error) {
 		case done:
 			return nil
 		case visiting:
-			return fmt.Errorf("checkimg: detector %q requires itself through a cycle", d.Kind())
+			return fmt.Errorf("checkreader: detector %q requires itself through a cycle", d.Kind())
 		}
 		state[d.Kind()] = visiting
 		for _, k := range d.Requires() {

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"checkimg/internal/report"
+	"github.com/Arrayscape/checkreader/internal/report"
 )
 
 func setup(t *testing.T) (rep, scores string) {

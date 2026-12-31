@@ -1,4 +1,4 @@
-package checkimg
+package checkreader
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"checkimg/imgproc"
+	"github.com/Arrayscape/checkreader/imgproc"
 )
 
 type fake struct {

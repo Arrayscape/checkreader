@@ -4,8 +4,8 @@ import (
 	"math"
 	"math/bits"
 
-	"checkimg/imgproc"
-	"checkimg/micr/e13b"
+	"github.com/Arrayscape/checkreader/imgproc"
+	"github.com/Arrayscape/checkreader/micr/e13b"
 )
 
 // A cell is sampled on a fixed grid: the 7 x 9 design cell plus a margin, so

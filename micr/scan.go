@@ -5,8 +5,8 @@ import (
 	"math"
 	"slices"
 
-	"checkimg/imgproc"
-	"checkimg/micr/e13b"
+	"github.com/Arrayscape/checkreader/imgproc"
+	"github.com/Arrayscape/checkreader/micr/e13b"
 )
 
 // hit is a template match at one place on the line.

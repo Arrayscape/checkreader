@@ -10,14 +10,14 @@ import (
 	"strings"
 	"testing"
 
-	"checkimg"
-	"checkimg/micr"
-	"checkimg/synth"
+	"github.com/Arrayscape/checkreader"
+	"github.com/Arrayscape/checkreader/micr"
+	"github.com/Arrayscape/checkreader/synth"
 )
 
-func search(t testing.TB, img image.Image) (*checkimg.Block, string) {
+func search(t testing.TB, img image.Image) (*checkreader.Block, string) {
 	t.Helper()
-	p, err := checkimg.NewPage(img)
+	p, err := checkreader.NewPage(img)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func search(t testing.TB, img image.Image) (*checkimg.Block, string) {
 	return b, reason
 }
 
-func read(b *checkimg.Block) string {
+func read(b *checkreader.Block) string {
 	var s strings.Builder
 	for _, c := range b.Detail.(*micr.Detail).Chars {
 		s.WriteRune(c.Match)
@@ -38,7 +38,7 @@ func read(b *checkimg.Block) string {
 
 // edges returns how far each side of got lies outside want, in units of
 // want's height: left, top, right, bottom. Negative means clipped.
-func edges(got, want checkimg.Quad) [4]float64 {
+func edges(got, want checkreader.Quad) [4]float64 {
 	a, b, d := want[0], want[1], want[3]
 	n := math.Hypot(b.X-a.X, b.Y-a.Y)
 	h := math.Hypot(d.X-a.X, d.Y-a.Y)

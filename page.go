@@ -1,15 +1,15 @@
-package checkimg
+package checkreader
 
 import (
 	"errors"
 	"image"
 	"sync"
 
-	"checkimg/imgproc"
+	"github.com/Arrayscape/checkreader/imgproc"
 )
 
 // ErrEmptyImage is returned for an image with no pixels.
-var ErrEmptyImage = errors.New("checkimg: empty image")
+var ErrEmptyImage = errors.New("checkreader: empty image")
 
 // Page is a source image with derived images that are computed once and shared
 // between detectors. Derived images start at (0, 0); add Origin to convert

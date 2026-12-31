@@ -6,21 +6,21 @@ import (
 	"image"
 	"os"
 
-	"checkimg"
+	"github.com/Arrayscape/checkreader"
 )
 
 // Result is the detector's outcome for one image.
 type Result struct {
-	File       string          `json:"file"`
-	Error      string          `json:"error,omitempty"`
-	Reason     string          `json:"reason,omitempty"` // why no line was found
-	Bounds     image.Rectangle `json:"bounds"`
-	Quad       checkimg.Quad   `json:"quad"`
-	UpsideDown bool            `json:"upside_down,omitempty"`
-	Confidence float64         `json:"confidence"`
-	Characters string          `json:"characters,omitempty"`
-	RoutingOK  bool            `json:"routing_ok"` // a routing number with a valid checksum
-	Millis     int64           `json:"ms"`         // while other images are being processed
+	File       string           `json:"file"`
+	Error      string           `json:"error,omitempty"`
+	Reason     string           `json:"reason,omitempty"` // why no line was found
+	Bounds     image.Rectangle  `json:"bounds"`
+	Quad       checkreader.Quad `json:"quad"`
+	UpsideDown bool             `json:"upside_down,omitempty"`
+	Confidence float64          `json:"confidence"`
+	Characters string           `json:"characters,omitempty"`
+	RoutingOK  bool             `json:"routing_ok"` // a routing number with a valid checksum
+	Millis     int64            `json:"ms"`         // while other images are being processed
 }
 
 // Found reports whether a line was found.

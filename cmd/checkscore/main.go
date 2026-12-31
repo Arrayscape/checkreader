@@ -24,9 +24,9 @@ import (
 	"strconv"
 	"sync"
 
-	"checkimg"
-	"checkimg/internal/load"
-	"checkimg/internal/report"
+	"github.com/Arrayscape/checkreader"
+	"github.com/Arrayscape/checkreader/internal/load"
+	"github.com/Arrayscape/checkreader/internal/report"
 )
 
 //go:embed page.html
@@ -151,14 +151,14 @@ func cropOf(r report.Result) image.Rectangle {
 }
 
 type item struct {
-	File       string        `json:"file"`
-	Found      bool          `json:"found"`
-	Note       string        `json:"note"` // characters, or why there is no line
-	Quad       checkimg.Quad `json:"quad"`
-	Crop       [4]int        `json:"crop"` // left, top, width, height
-	Verdict    string        `json:"verdict"`
-	RoutingBad bool          `json:"routing_bad"`
-	UpsideDown bool          `json:"upside_down"`
+	File       string           `json:"file"`
+	Found      bool             `json:"found"`
+	Note       string           `json:"note"` // characters, or why there is no line
+	Quad       checkreader.Quad `json:"quad"`
+	Crop       [4]int           `json:"crop"` // left, top, width, height
+	Verdict    string           `json:"verdict"`
+	RoutingBad bool             `json:"routing_bad"`
+	UpsideDown bool             `json:"upside_down"`
 }
 
 func (s *server) items(w http.ResponseWriter, r *http.Request) {
