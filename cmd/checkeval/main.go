@@ -71,6 +71,12 @@ func run(args []string, out, baseline string) (changed int, err error) {
 func list(args []string) ([]string, error) {
 	var files []string
 	for _, a := range args {
+		// Reports are compared by path, so it must not depend on where the
+		// command was run.
+		a, err := filepath.Abs(a)
+		if err != nil {
+			return nil, err
+		}
 		info, err := os.Stat(a)
 		if err != nil {
 			return nil, err
@@ -205,14 +211,22 @@ func compare(old, res []report.Result) (changed int) {
 	for _, r := range old {
 		before[r.File] = r
 	}
+	missing := 0
 	for _, r := range res {
 		o, ok := before[r.File]
-		if !ok || o.Bounds == r.Bounds && o.Characters == r.Characters && (o.Error == "") == (r.Error == "") {
+		if !ok {
+			missing++
+			continue
+		}
+		if o.Bounds == r.Bounds && o.Characters == r.Characters && (o.Error == "") == (r.Error == "") {
 			continue
 		}
 		changed++
 		fmt.Printf("changed: %s\n  was %v %s%s\n  now %v %s%s\n", r.File, o.Bounds, o.Characters, o.Reason, r.Bounds, r.Characters, r.Reason)
 	}
-	fmt.Println(changed, "changed from baseline")
+	fmt.Printf("%d of %d changed from baseline\n", changed, len(res)-missing)
+	if missing > 0 {
+		fmt.Println(missing, "images are not in the baseline and were not compared")
+	}
 	return changed
 }

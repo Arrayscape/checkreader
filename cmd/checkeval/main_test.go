@@ -52,4 +52,8 @@ func TestRunAndBaseline(t *testing.T) {
 	if n, err := run([]string{dir}, "", report); n != 1 || err != nil {
 		t.Fatalf("one changed image: %d changed, %v", n, err)
 	}
+	t.Chdir(dir)
+	if n, err := run([]string{"."}, "", report); n != 1 || err != nil {
+		t.Fatalf("one changed image, relative path: %d changed, %v", n, err)
+	}
 }
