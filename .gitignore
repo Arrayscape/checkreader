@@ -1,0 +1,16 @@
+# Check images and results contain account numbers. Keep them out of the repo.
+*.jpg
+*.jpeg
+*.png
+*.tif
+*.tiff
+*.pdf
+*report*.json
+*scores*.json
+
+# Built commands
+/checkblocks
+/checkeval
+/checkscore
+*.test
+*.prof
