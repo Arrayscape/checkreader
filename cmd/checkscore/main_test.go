@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/Arrayscape/checkreader/internal/report"
+	"github.com/Arrayscape/checkreader/micr"
 )
 
 func setup(t *testing.T) (rep, scores string) {
@@ -27,7 +28,7 @@ func setup(t *testing.T) (rep, scores string) {
 	}
 	rep = filepath.Join(dir, "report.json")
 	if err := report.Write(rep, []report.Result{
-		{File: pic, Bounds: image.Rect(100, 250, 800, 270), Characters: "A021000021A", RoutingOK: true},
+		{File: pic, Bounds: image.Rect(100, 250, 800, 270), Characters: "A021000021A"},
 		{File: filepath.Join(dir, "b.png"), Reason: "no_digits"},
 	}); err != nil {
 		t.Fatal(err)
@@ -88,6 +89,35 @@ func TestScoresAreSavedAndReloaded(t *testing.T) {
 	}
 	if v := verdictsOf(t, s); v[0] != "" {
 		t.Errorf("score kept for a changed box: %q", v)
+	}
+}
+
+func TestDoubtful(t *testing.T) {
+	rep, path := setup(t)
+	good := micr.Field{Value: "123"}
+	for _, c := range []struct {
+		reading *micr.Reading
+		want    bool
+	}{
+		{nil, false}, // from an older report
+		{&micr.Reading{Routing: good, Account: good, CheckNumber: good}, false},
+		{&micr.Reading{Routing: good, Account: micr.Field{Value: "1?3", Problem: micr.Unreadable}, CheckNumber: good}, true},
+		{&micr.Reading{Routing: good, Account: good, CheckNumber: micr.Field{Problem: micr.Missing}}, false},
+	} {
+		res, _ := report.Read(rep)
+		res[0].Reading = c.reading
+		report.Write(rep, res)
+		s, err := newServer(rep, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var d struct{ Items []item }
+		if err := json.Unmarshal(do(t, s, "GET", "/items", "", nil).Body.Bytes(), &d); err != nil {
+			t.Fatal(err)
+		}
+		if d.Items[0].Doubtful != c.want || d.Items[1].Doubtful {
+			t.Errorf("%v: doubtful %v, %v", c.reading, d.Items[0].Doubtful, d.Items[1].Doubtful)
+		}
 	}
 }
 

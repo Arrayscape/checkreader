@@ -64,11 +64,11 @@ const $ = id => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const LABEL = { correct: 'Correct', clipped: 'Cut off', too_big: 'Too big', wrong_place: 'Wrong place', missed: 'Missed a line' }
 const CHOICES = { true: ['correct', 'clipped', 'too_big', 'wrong_place'], false: ['correct', 'missed'] }
-const PER = { found: 12, none: 24, flagged: 12 }
+const PER = { found: 12, none: 24, doubtful: 12, flagged: 12 }
 const stamp = Date.now()
 let items = [], tab = 'found', page = 0, view = [], sel = 0, history = [], saving = Promise.resolve()
 
-const inTab = { found: i => items[i].found, none: i => !items[i].found, flagged: i => items[i].verdict && items[i].verdict !== 'correct' }
+const inTab = { found: i => items[i].found, none: i => !items[i].found, doubtful: i => items[i].doubtful, flagged: i => items[i].verdict && items[i].verdict !== 'correct' }
 const all = t => items.map((_, i) => i).filter(inTab[t])
 const onPage = () => view.slice(page * PER[tab], (page + 1) * PER[tab])
 const pages = () => Math.max(1, Math.ceil(view.length / PER[tab]))
@@ -97,7 +97,6 @@ function info(i) {
   const it = items[i], name = it.file.split('/').pop(), id = name.match(/^mercury\.[\w-]+\.([\w-]+)\.[\w-]+\.\w+$/)
   const s = el('span', { className: 'note', title: it.file, textContent: it.found ? it.note : id ? '' : name })
   if (it.found && it.upside_down) s.append('  (upside down)')
-  if (it.found && it.routing_bad) s.append('  (bad routing checksum)')
   if (id) s.append(it.found ? '  ' : '', el('a', { href: `https://app.mercury.com/transactions/${id[1]}`, target: '_blank', rel: 'noreferrer', textContent: 'Open in Mercury' }))
   return s
 }
@@ -109,8 +108,8 @@ function draw() {
     if (it.found) { pic.style.aspectRatio = `${it.crop[2]} / ${it.crop[3]}`; pic.append(box(i, it.crop)); pic.classList.toggle('flip', it.upside_down) }
     return el('div', { className: 'card' + (it.verdict ? it.verdict === 'correct' ? ' good' : ' flag' : '') + (n === sel ? ' sel' : '') }, pic, el('div', { className: 'row' }, info(i), buttons(i)))
   }))
-  if (!view.length) $('cards').textContent = tab === 'flagged' ? 'Nothing flagged yet.' : 'No images.'
-  const name = { found: 'Line found', none: 'No line found', flagged: 'Flagged' }
+  if (!view.length) $('cards').textContent = { flagged: 'Nothing flagged yet.', doubtful: 'Nothing doubtful.' }[tab] || 'No images.'
+  const name = { found: 'Line found', none: 'No line found', doubtful: 'Doubtful', flagged: 'Flagged' }
   $('tabs').replaceChildren(...Object.keys(name).map(t => { const b = el('button', { textContent: `${name[t]} (${all(t).length})`, onclick: () => show(t, first(t)) }); b.setAttribute('aria-pressed', t === tab); return b }))
   const done = items.filter(x => x.verdict), bad = done.filter(x => x.verdict !== 'correct'), kinds = {}
   for (const x of bad) kinds[LABEL[x.verdict]] = (kinds[LABEL[x.verdict]] || 0) + 1
@@ -181,7 +180,7 @@ onkeydown = e => {
   else return
   e.preventDefault()
 }
-fetch('items').then(r => r.json()).then(d => { items = d.items; $('stats').title = `Saved in ${d.scores_file}`; show('found', first('found')) })
+fetch('items').then(r => r.json()).then(d => { items = d.items; $('stats').title = `Saved in ${d.scores_file}`; const t = location.hash.slice(1) in PER ? location.hash.slice(1) : 'found'; show(t, first(t)) })
   .catch(e => $('error').textContent = `Could not load the report: ${e.message}`)
 </script>
 </html>

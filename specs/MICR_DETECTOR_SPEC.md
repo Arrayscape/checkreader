@@ -86,11 +86,8 @@ type Detector interface {
     Detect(ctx context.Context, p *Page, found Results) ([]Block, error)
 }
 
-// Add when content reading starts. Do not implement now.
-type Reader interface {
-    Kind() Kind
-    Read(ctx context.Context, p *Page, b Block) (Content, error)
-}
+// There is no Reader interface. A detector puts what a reader needs in Detail,
+// and Detail has a Read method, as in micr.Detail.Read.
 ```
 
 - "Not found" is an empty result, not an error. An error means the input was unusable.
@@ -194,6 +191,34 @@ The agent runs `checkeval`, then views overlays of the failures and a sample of 
 
 Proposed targets, to agree with the user: at least 98% of fronts with coverage of 0.98 or more and every edge within half a character height; wrong boxes under 1% across fronts and backs. The held-back set is about 260 fronts and 215 backs, which is too few to show a much lower rate.
 
+## 8a. Reading the line
+
+`micr.Detail.Read` splits the line into routing, account and check numbers. A wrong value is worse than none, so anything doubtful is marked rather than guessed.
+
+- **Gray pixels, not ink:** characters are read from the gray pixels at full resolution. The ink mask is for finding the line, since it loses the edges of strokes.
+- **Style:** a character may be narrow (a check photographed at an angle) or lean (paper that skewed in a scanner), so the template stretches and leans, never the image. Each character gets its own style, but within a small reach of its neighbors' median. One style for the whole line is too stiff, because the lean changes along it. No limit is too loose, because an 8 can then lean until it passes for a 6.
+- **Clear character:** it must fit well (`ClearScore`) and be clearly nothing else (`ClearDigit`). That is measured as a share of the difference a perfect image would show, since some characters are much more alike than others: a 1 and a 3 differ little, a 0 and a 3 a lot. A dash needs more (`ClearDash`), because a digit with a line through it resembles one.
+- **Crossed by a pen:** a pen adds ink but removes none. A digit that is less clear, or that was not recognized at all, is still read if its own ink is all there (`MaxLack`) while every other character needs ink that is missing (`LackMargin`).
+- **Ragged 8:** only an 8 encloses paper in two places. A less clear 8 is accepted if it does, or if it would but for a narrow break in the middle bar.
+- **Missing character:** ink in a gap, or just past a digit at either end of the line, may be a character that was passed over. A pen stroke that comes from above or below the line does not count, unless it has at least half of the ink of some digit (`GapCover`). Loose ink inside the line does, since it may be what is left of a digit.
+- **Missing symbol:** a field without its closing symbol may be cut short.
+- **Check number:** taken from before the routing number (business checks), otherwise from after the last on-us symbol (personal checks). A trailing number of one or two digits is ambiguous, as it is more likely a transaction code.
+- A pen stroke that crosses a character can still turn it into another one that looks genuine.
+
+Results on the local images, 2026-12-31:
+
+| Check | Result |
+|---|---|
+| Lines with every field read | 871 of 871. One of them has no check number printed, which is reported as missing but is not doubtful |
+| Check numbers against Mercury's own records | 719 exact, 0 in doubt, 0 wrong, 2 with nothing recorded |
+| Check numbers against Chase file names | 148 match, 0 in doubt, 2 mistyped file names |
+| Routing number checksums | 871 valid |
+| Account numbers | No records to compare with. 165 of 348 printed account numbers appear on more than one check. No two at the same bank differ by a single digit, except by a leading zero. Three accounts are printed both with and without leading zeros (one, two or four of them), so the user decided that matching ignores leading zeros |
+
+These cutoffs were chosen with the same images, so new checks will sometimes be in doubt.
+
+The real lines were also damaged on purpose. Pen strokes, thick pen strokes, glare, missing flakes of ink and strong vertical blur, on every line, gave 6 wrong values that were not marked as doubtful in about 4,200 damaged lines. Shrinking, noise, fading, blur, heavy JPEG compression and cut-off edges, on every second line, gave none.
+
 ## 9. Build order
 
 1. Types, `Page`, `imgproc`, with unit tests.
@@ -210,4 +235,4 @@ Done means: `go vet` and `go test -race ./...` pass, the build works with `CGO_E
 
 ## 10. Out of scope for now
 
-Reading the digits, other blocks, CMC-7, sideways checks, and full perspective correction.
+Other blocks, CMC-7, sideways checks, and full perspective correction.

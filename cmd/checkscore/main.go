@@ -153,12 +153,12 @@ func cropOf(r report.Result) image.Rectangle {
 type item struct {
 	File       string           `json:"file"`
 	Found      bool             `json:"found"`
-	Note       string           `json:"note"` // characters, or why there is no line
+	Note       string           `json:"note"` // what the line says, or why there is none
 	Quad       checkreader.Quad `json:"quad"`
 	Crop       [4]int           `json:"crop"` // left, top, width, height
 	Verdict    string           `json:"verdict"`
-	RoutingBad bool             `json:"routing_bad"`
 	UpsideDown bool             `json:"upside_down"`
+	Doubtful   bool             `json:"doubtful"` // a field could not be read for certain
 }
 
 func (s *server) items(w http.ResponseWriter, r *http.Request) {
@@ -166,10 +166,11 @@ func (s *server) items(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	out := make([]item, len(s.results))
 	for i, r := range s.results {
-		it := item{File: r.File, Found: r.Found(), Quad: r.Quad, Note: r.Reason + r.Error, UpsideDown: r.UpsideDown}
+		it := item{File: r.File, Found: r.Found(), Quad: r.Quad, Note: r.Text(), UpsideDown: r.UpsideDown}
 		if it.Found {
 			c := cropOf(r)
-			it.Note, it.Crop, it.RoutingBad = r.Characters, [4]int{c.Min.X, c.Min.Y, c.Dx(), c.Dy()}, !r.RoutingOK
+			it.Crop = [4]int{c.Min.X, c.Min.Y, c.Dx(), c.Dy()}
+			it.Doubtful = r.Reading != nil && r.Reading.Doubtful()
 		}
 		if v, ok := s.scores[r.File]; ok && v.Bounds == r.Bounds {
 			it.Verdict = v.Verdict

@@ -30,6 +30,17 @@ type Config struct {
 	MinSymbols     int     // clear symbols a line must have
 	MinChars       int
 	MinConfidence  float64
+	ClearScore     float64 // how well a character must fit the gray pixels to be read
+	ClearDigit     float64 // how clearly a digit must not be any other character, from 0 to 1
+	ClearCrossed   float64 // the same for a digit that passes the test for being under a pen stroke
+	ClearSymbol    float64 // the same for a symbol
+	ClearDash      float64 // the same for a dash, which a digit that is crossed out resembles
+	GapInk         int     // samples with ink, above which a gap may hide a character
+	GapCover       float64 // share of a digit's ink that a pen stroke in a gap must have to hide it
+	MaxLack        float64 // share of a digit\'s ink that may be missing when read under a pen stroke
+	MaxLackSeen    float64 // the same if the digit also looks right
+	LackMargin     float64 // how much more ink every other character must lack
+	PitchSlack     float64 // how far from one pitch apart characters may be, in pitches
 }
 
 // DefaultConfig returns the standard settings.
@@ -51,13 +62,24 @@ func DefaultConfig() Config {
 		MinSymbols:     2,
 		MinChars:       8,
 		MinConfidence:  .5,
+		ClearScore:     .7,
+		ClearDigit:     .5,
+		ClearCrossed:   .25,
+		ClearSymbol:    .2,
+		ClearDash:      .55,
+		GapInk:         30,
+		GapCover:       .5,
+		MaxLack:        .2,
+		MaxLackSeen:    .3,
+		LackMargin:     .15,
+		PitchSlack:     .25,
 	}
 }
 
 // Char is one character position on the line.
 type Char struct {
 	// Match is the closest template: a digit, or A (transit), B (amount),
-	// C (on-us) or D (dash). It is evidence for the line, not a checked reading.
+	// C (on-us) or D (dash). It may be wrong: use Detail.Read for the content.
 	Match rune
 	Score float64
 	Box   image.Rectangle // its ink, in original coordinates
@@ -74,6 +96,8 @@ type Detail struct {
 	Routing    bool // two transit symbols with nine characters between them
 	Threshold  imgproc.Threshold
 	geometry   checkreader.Geometry
+	marks      []mark        // for Read
+	look       func() []mark // finds them
 }
 
 // Geometry implements checkreader.GeometrySource.
@@ -127,6 +151,8 @@ func (d *Detector) Search(ctx context.Context, p *checkreader.Page) (best *check
 				}
 			}
 			if reason == "" {
+				line := best.Detail.(*Detail)
+				line.marks, line.look = line.look(), nil // slow, so only for the best
 				return best, reason, nil
 			}
 		}
@@ -160,6 +186,17 @@ func (d *Detector) search(p *checkreader.Page, t imgproc.Threshold, flip bool) (
 		b := c.block(p, ink, hits, flip)
 		b.Detail.(*Detail).Threshold = t
 		r := c.judge(b)
+		if r == "" {
+			b.Detail.(*Detail).look = func() []mark {
+				m := c.marks(ink, p.Gray(), flip, hits)
+				for i := range m {
+					if !m[i].box.Empty() {
+						m[i].box = original(p, ink, m[i].box, flip)
+					}
+				}
+				return m
+			}
+		}
 		// An accepted line beats a rejected one, then confidence decides.
 		if best == nil || r == "" && reason != "" || (r == "") == (reason == "") && b.Confidence > best.Confidence {
 			best, reason = b, r
@@ -202,22 +239,25 @@ func (c *Config) trace(b *imgproc.Bitmap, g []seed) []hit {
 	return c.tidy(b, hits, growth)
 }
 
+// original converts r from the ink mask b to the coordinates of the image.
+func original(p *checkreader.Page, b *imgproc.Bitmap, r image.Rectangle, flip bool) image.Rectangle {
+	if flip {
+		r = imgproc.Rotate180(r, b.W, b.H)
+	}
+	return r.Add(p.Origin())
+}
+
 // block measures a line. All output is in original image coordinates, even if
 // flip says that b and hits are upside down.
 func (c *Config) block(p *checkreader.Page, b *imgproc.Bitmap, hits []hit, flip bool) *checkreader.Block {
 	origin := p.Origin()
-	original := func(x, y float64) checkreader.Point {
+	originalPoint := func(x, y float64) checkreader.Point {
 		if flip {
 			x, y = float64(b.W)-x, float64(b.H)-y
 		}
 		return checkreader.Point{X: x + float64(origin.X), Y: y + float64(origin.Y)}
 	}
-	originalRect := func(r image.Rectangle) image.Rectangle {
-		if flip {
-			r = imgproc.Rotate180(r, b.W, b.H)
-		}
-		return r.Add(origin)
-	}
+	originalRect := func(r image.Rectangle) image.Rectangle { return original(p, b, r, flip) }
 	d := &Detail{MeanScore: mean(hits), CharHeight: hits[0].unit * e13b.Height}
 	pts := make([]point, len(hits))
 	for i, h := range hits {
@@ -244,7 +284,7 @@ func (c *Config) block(p *checkreader.Page, b *imgproc.Bitmap, hits []hit, flip 
 		}
 	}
 	back := func(u, w float64) checkreader.Point {
-		return original(u*cos-w*sin, u*sin+w*cos)
+		return originalPoint(u*cos-w*sin, u*sin+w*cos)
 	}
 
 	var steps []float64
@@ -271,7 +311,7 @@ func (c *Config) block(p *checkreader.Page, b *imgproc.Bitmap, hits []hit, flip 
 	half := hits[0].unit * e13b.Height / 2
 	end := func(h hit) checkreader.Point {
 		y, _ := v.at(h.x)
-		return original(h.x, y+half)
+		return originalPoint(h.x, y+half)
 	}
 	d.geometry = checkreader.Geometry{
 		PixelsPerInch: pitch / .125,

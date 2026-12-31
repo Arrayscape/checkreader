@@ -103,6 +103,7 @@ func TestFindsLine(t *testing.T) {
 			if got, line := read(b), strings.ReplaceAll(spec.Line, " ", ""); got != line {
 				t.Errorf("characters %s, want %s", got, line)
 			}
+			checkReading(t, b, spec.Line, !spec.Fold)
 			for i, e := range edges(b.Quad, *want) {
 				if e < -.12 || e > .25 {
 					t.Errorf("side %d is off by %.2f heights", i, e)

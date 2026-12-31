@@ -3,10 +3,12 @@ package report
 
 import (
 	"encoding/json"
+	"fmt"
 	"image"
 	"os"
 
 	"github.com/Arrayscape/checkreader"
+	"github.com/Arrayscape/checkreader/micr"
 )
 
 // Result is the detector's outcome for one image.
@@ -19,12 +21,23 @@ type Result struct {
 	UpsideDown bool             `json:"upside_down,omitempty"`
 	Confidence float64          `json:"confidence"`
 	Characters string           `json:"characters,omitempty"`
-	RoutingOK  bool             `json:"routing_ok"` // a routing number with a valid checksum
-	Millis     int64            `json:"ms"`         // while other images are being processed
+	Reading    *micr.Reading    `json:"reading,omitempty"`
+	Millis     int64            `json:"ms"` // while other images are being processed
 }
 
 // Found reports whether a line was found.
 func (r Result) Found() bool { return r.Error == "" && r.Reason == "" }
+
+// Text describes what the line says, or why there is no line.
+func (r Result) Text() string {
+	switch {
+	case !r.Found():
+		return r.Reason + r.Error
+	case r.Reading == nil: // from an older report
+		return r.Characters
+	}
+	return fmt.Sprintf("routing %v, account %v, check %v", r.Reading.Routing, r.Reading.Account, r.Reading.CheckNumber)
+}
 
 // Read loads a report.
 func Read(path string) ([]Result, error) {

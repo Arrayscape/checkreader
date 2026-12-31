@@ -28,8 +28,14 @@ type block struct {
 	Quad       [4][2]float64    `json:"quad"`   // clockwise from the top left
 	UpsideDown bool             `json:"upside_down"`
 	Confidence float64          `json:"confidence"`
-	// Characters are the closest templates, not a checked reading.
-	Characters string `json:"characters,omitempty"`
+	Text       string           `json:"text,omitempty"`
+	Fields     map[string]field `json:"fields,omitempty"`
+}
+
+type field struct {
+	Value   string       `json:"value"`
+	Problem micr.Problem `json:"problem,omitempty"` // why the value is in doubt
+	Bounds  [4]int       `json:"bounds"`
 }
 
 type output struct {
@@ -72,14 +78,16 @@ func run(path, overlay string) error {
 	out := output{Width: img.Bounds().Dx(), Height: img.Bounds().Dy(), Blocks: []block{}}
 	for _, b := range found {
 		o := block{Kind: b.Kind, Confidence: b.Confidence,
-			Bounds: [4]int{b.Bounds.Min.X, b.Bounds.Min.Y, b.Bounds.Max.X, b.Bounds.Max.Y}}
+			Bounds: corners(b.Bounds)}
 		for i, p := range b.Quad {
 			o.Quad[i] = [2]float64{p.X, p.Y}
 		}
 		if d, ok := b.Detail.(*micr.Detail); ok {
 			o.UpsideDown = d.Geometry().UpsideDown
-			for _, c := range d.Chars {
-				o.Characters += string(c.Match)
+			r := d.Read()
+			o.Text, o.Fields = r.Text, map[string]field{}
+			for name, f := range map[string]micr.Field{"routing": r.Routing, "account": r.Account, "check_number": r.CheckNumber} {
+				o.Fields[name] = field{f.Value, f.Problem, corners(f.Bounds)}
 			}
 		}
 		out.Blocks = append(out.Blocks, o)
@@ -93,6 +101,8 @@ func run(path, overlay string) error {
 	enc.SetIndent("", "  ")
 	return enc.Encode(out)
 }
+
+func corners(r image.Rectangle) [4]int { return [4]int{r.Min.X, r.Min.Y, r.Max.X, r.Max.Y} }
 
 func drawOverlay(path string, img image.Image, blocks []checkreader.Block) error {
 	dst := image.NewRGBA(img.Bounds())

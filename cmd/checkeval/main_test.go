@@ -9,21 +9,6 @@ import (
 	"github.com/Arrayscape/checkreader/synth"
 )
 
-func TestRoutingOK(t *testing.T) {
-	for s, want := range map[string]bool{
-		"C001234CA021000021A123C": true,
-		"A021000021A123C1234":     true,
-		"C001234CA021000022A123C": false,
-		"C001234CA02100002A123C":  false,
-		"C001234C":                false,
-		"":                        false,
-	} {
-		if got := routingOK(s); got != want {
-			t.Errorf("%q: %v, want %v", s, got, want)
-		}
-	}
-}
-
 func TestRunAndBaseline(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name string, s synth.Spec) {

@@ -147,24 +147,9 @@ func one(d *micr.Detector, file string) report.Result {
 	for _, c := range detail.Chars {
 		r.Characters += string(c.Match)
 	}
-	r.RoutingOK = routingOK(r.Characters)
+	reading := detail.Read()
+	r.Reading = &reading
 	return r
-}
-
-// routingOK reports whether nine digits between two transit symbols pass the
-// ABA checksum. The detector does not use it, so it is independent evidence.
-func routingOK(s string) bool {
-	parts := strings.Split(s, "A")
-	for i := 1; i < len(parts)-1; i++ {
-		if d := parts[i]; len(d) == 9 && strings.Trim(d, "0123456789") == "" {
-			sum := 0
-			for j, w := range [...]int{3, 7, 1, 3, 7, 1, 3, 7, 1} {
-				sum += w * int(d[j]-'0')
-			}
-			return sum%10 == 0
-		}
-	}
-	return false
 }
 
 func summarize(res []report.Result) {
@@ -184,9 +169,15 @@ func summarize(res []report.Result) {
 				counts["line found, upside down"]++
 				fmt.Println("upside down:", r.File)
 			}
-			if !r.RoutingOK {
-				counts["line found, bad routing checksum"]++
-				fmt.Println("bad routing checksum:", r.File, r.Characters)
+			for name, f := range map[string]micr.Field{"routing": r.Reading.Routing, "account": r.Reading.Account, "check number": r.Reading.CheckNumber} {
+				if !f.OK() {
+					counts["line found, "+name+" "+string(f.Problem)]++
+				}
+			}
+			if !r.Reading.Doubtful() {
+				counts["line found, nothing doubtful"]++
+			} else {
+				fmt.Printf("doubtful: %s\n  %s\n", r.File, r.Text())
 			}
 		}
 		ms = append(ms, r.Millis)
@@ -218,11 +209,12 @@ func compare(old, res []report.Result) (changed int) {
 			missing++
 			continue
 		}
-		if o.Bounds == r.Bounds && o.Characters == r.Characters && (o.Error == "") == (r.Error == "") {
+		same := o.Reading == nil || r.Reading == nil || *o.Reading == *r.Reading
+		if same && o.Bounds == r.Bounds && o.Characters == r.Characters && (o.Error == "") == (r.Error == "") {
 			continue
 		}
 		changed++
-		fmt.Printf("changed: %s\n  was %v %s%s\n  now %v %s%s\n", r.File, o.Bounds, o.Characters, o.Reason, r.Bounds, r.Characters, r.Reason)
+		fmt.Printf("changed: %s\n  was %v %s\n  now %v %s\n", r.File, o.Bounds, o.Text(), r.Bounds, r.Text())
 	}
 	fmt.Printf("%d of %d changed from baseline\n", changed, len(res)-missing)
 	if missing > 0 {
