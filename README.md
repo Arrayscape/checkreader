@@ -82,6 +82,11 @@ func (Date) Detect(ctx context.Context, p *checkreader.Page, found checkreader.R
 
 The design, and what is known about the font, is in `specs/MICR_DETECTOR_SPEC.md`.
 
+## Contributing
+
+See `CONTRIBUTING.md`. Issues are public, so never attach a real check or paste its
+numbers.
+
 ## License
 
 BSD 2-Clause. See `LICENSE`.

@@ -1,0 +1,13 @@
+name: Anything else
+description: Another bug, an idea, a question, or a new detector
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public. Do not attach a real check or paste its numbers.**
+  - type: textarea
+    id: text
+    attributes:
+      label: What would you like to tell us?
+    validations:
+      required: true

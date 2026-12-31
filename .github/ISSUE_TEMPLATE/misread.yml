@@ -1,0 +1,47 @@
+name: A check was misread
+description: The line was not found, or a number is wrong or in doubt
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public. Do not attach a real check or paste its numbers.**
+        The numbers along the bottom are enough to take money from the account, and
+        the output of `checkblocks`, `checkeval` and `checkscore` contains them.
+        Covering the name is not enough.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: Give positions, not whole numbers.
+      placeholder: The third digit of the account number is a 6, but was read as an 8.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we see it?
+      description: >
+        Best is a `synth.Spec` that fails the same way. Otherwise attach a screenshot
+        of the one or two characters that were misread, at full size, and nothing else.
+        A screenshot leaves out the location that a phone stores in its photos.
+    validations:
+      required: true
+  - type: textarea
+    id: image
+    attributes:
+      label: What is the image like?
+      placeholder: Phone photo, JPEG, 4032 x 3024, slightly tilted, digits about 40 pixels tall. US personal check.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Private details
+      options:
+        - label: This report has no real check image, account number or name in it.
+          required: true
