@@ -6,9 +6,8 @@ body:
     attributes:
       value: |
         **Issues are public. Do not attach a real check or paste its numbers.**
-        The numbers along the bottom are enough to take money from the account, and
-        the output of `checkblocks`, `checkeval` and `checkscore` contains them.
-        Covering the name is not enough.
+
+        The numbers along the bottom are enough to take money from the account, so covering the name is not enough. The output of `checkblocks`, `checkeval` and `checkscore` contains them too.
   - type: textarea
     id: problem
     attributes:
