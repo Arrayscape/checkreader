@@ -81,3 +81,7 @@ func (Date) Detect(ctx context.Context, p *checkreader.Page, found checkreader.R
     go test ./micr -run '^$' -bench .
 
 The design, and what is known about the font, is in `specs/MICR_DETECTOR_SPEC.md`.
+
+## License
+
+BSD 2-Clause. See `LICENSE`.
